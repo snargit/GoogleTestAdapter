@@ -409,10 +409,18 @@ function Main {
         throw "msbuild is not available. Start from Developer Command Prompt or call script with VS path."
     }
 
-    # Prefer the CMake of Visual Studio, which knows its generator (Get-CMakeGenerator): VsDevCmd appends it to the
+    # Use the CMake of environment variable GOOGLETEST_PACKAGES_CMAKE if set (cmake.exe or its directory). Otherwise,
+    # prefer the CMake of Visual Studio, which knows its generator (Get-CMakeGenerator): VsDevCmd appends it to the
     # path, so that an older CMake installed separately (e.g. before 4.2, which added "Visual Studio 18 2026") wins.
     $VSCMakeDir = "$env:DevEnvDir\CommonExtensions\Microsoft\CMake\CMake\bin"
-    if ($env:DevEnvDir -and (Test-Path "$VSCMakeDir\cmake.exe")) {
+    if ($env:GOOGLETEST_PACKAGES_CMAKE) {
+        $CMakeDir = $env:GOOGLETEST_PACKAGES_CMAKE
+        if (Test-Path $CMakeDir -PathType Leaf) { $CMakeDir = Split-Path -Parent (Resolve-Path $CMakeDir) }
+        if (!(Test-Path "$CMakeDir\cmake.exe" -PathType Leaf)) {
+            throw "GOOGLETEST_PACKAGES_CMAKE is '$env:GOOGLETEST_PACKAGES_CMAKE', which is neither cmake.exe nor a directory containing it."
+        }
+        $env:Path = "$CMakeDir;$env:Path"
+    } elseif ($env:DevEnvDir -and (Test-Path "$VSCMakeDir\cmake.exe")) {
         $env:Path = "$VSCMakeDir;$env:Path"
     } elseif ((Get-Command "cmake" -ErrorAction SilentlyContinue) -eq $null) {
         throw "CMake is not available. Install the C++ CMake tools of Visual Studio, or CMake itself."

@@ -77,7 +77,9 @@ sample tests), and the .NET Framework 4.6+ developer pack (provides `TlbImp.exe`
   the VSIX), and the three Google Test NuGet packages the wizard chooses from (folder `Packages` of the VSIX, found by
   NuGet via `repositoryId` in the template's `WizardData`, which must be GTA's VSIX id). `Packaging.GTA` runs
   `GoogleTestNuGet/Build.ps1` if the packages are missing in `GoogleTestAdapter/Packages/` (a few minutes, i.e. on
-  clean checkouts and in CI); delete them to rebuild them, e.g. after updating Google Test. Their binaries (x86, x64, and ARM64)
+  clean checkouts and in CI); delete them to rebuild them, e.g. after updating Google Test. `Build.ps1` uses Visual
+  Studio's own CMake (component "C++ CMake tools") if installed, since a separately installed older CMake may not know
+  the generator of the Visual Studio version. The packages' binaries (x86, x64, and ARM64)
   are built with the v143 toolset, so that VS 2022 projects can link them; where its build tools are missing for a
   platform (GitHub's VS 2026 images), `Build.ps1` uses v145 instead and says so, unless environment variable
   `GOOGLETEST_PACKAGES_REQUIRE_TOOLSET` is set (the CI job building the v143 packages for releases sets it). Environment

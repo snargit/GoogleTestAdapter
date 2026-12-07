@@ -409,9 +409,13 @@ function Main {
         throw "msbuild is not available. Start from Developer Command Prompt or call script with VS path."
     }
 
-    # Ensure CMake is available.
-    if ((Get-Command "cmake" -ErrorAction SilentlyContinue) -eq $null) {
-        $env:Path += ";$env:DevEnvDir\CommonExtensions\Microsoft\CMake\CMake\bin"
+    # Prefer the CMake of Visual Studio, which knows its generator (Get-CMakeGenerator): VsDevCmd appends it to the
+    # path, so that an older CMake installed separately (e.g. before 4.2, which added "Visual Studio 18 2026") wins.
+    $VSCMakeDir = "$env:DevEnvDir\CommonExtensions\Microsoft\CMake\CMake\bin"
+    if ($env:DevEnvDir -and (Test-Path "$VSCMakeDir\cmake.exe")) {
+        $env:Path = "$VSCMakeDir;$env:Path"
+    } elseif ((Get-Command "cmake" -ErrorAction SilentlyContinue) -eq $null) {
+        throw "CMake is not available. Install the C++ CMake tools of Visual Studio, or CMake itself."
     }
     Invoke-Executable cmake --version
 

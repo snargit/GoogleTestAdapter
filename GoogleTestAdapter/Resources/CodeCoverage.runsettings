@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Code coverage of GTA's tests with the coverage collector of Visual Studio (see "Code coverage" in DEVELOPMENT.md):
+     vstest.console <test assemblies> /Settings:GoogleTestAdapter\Resources\CodeCoverage.runsettings -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Code Coverage">
+        <Configuration>
+          <Format>Cobertura</Format>
+          <CodeCoverage>
+            <!-- GTA's assemblies, but not the tests and their helpers -->
+            <ModulePaths>
+              <Include>
+                <ModulePath>.*\\GoogleTestAdapter\.[^\\]*\.dll$</ModulePath>
+              </Include>
+              <Exclude>
+                <ModulePath>.*\.Tests(\.[^\\]*)?\.dll$</ModulePath>
+                <ModulePath>.*\\GoogleTestAdapter\.Tests\.Common\.dll$</ModulePath>
+              </Exclude>
+            </ModulePaths>
+            <Sources>
+              <Exclude>
+                <Source>.*\.Designer\.cs$</Source>
+              </Exclude>
+            </Sources>
+            <Attributes>
+              <Exclude>
+                <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
+                <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
+              </Exclude>
+            </Attributes>
+          </CodeCoverage>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

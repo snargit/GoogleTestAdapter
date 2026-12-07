@@ -22,6 +22,8 @@ jobs:
   #   (which only VS 2026 projects can link)
   # Releases contain the three VSIX files, GTA's NuGet package (of the vs2022 build), and the Google Test NuGet packages
   # of each toolset as GoogleTestNuGetPackages-<Google Test version>-<toolset>.zip.
+  # Only the vs2026 build measures the code coverage of the tests, with the coverage collector of VS 2026 (see
+  # DEVELOPMENT.md).
   build:
     strategy:
       fail-fast: false
@@ -38,6 +40,7 @@ jobs:
           googletest-packages: v145
           vsix-suffix: -vs2026
           vs2026-only: true
+          coverage: true
         - vs: vs2026-arm64
           runner: windows-11-vs2026-arm
           test-platform: ARM64
@@ -143,11 +146,12 @@ jobs:
         $vstest = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find **\TestPlatform\vstest.console.exe | Select-Object -First 1
         $binaries = "out\binaries\GoogleTestAdapter\Release"
         $platform = if ("${{ matrix.test-platform }}") { "/Platform:${{ matrix.test-platform }}" } else { $null }
+        $coverage = if ("${{ matrix.coverage }}") { "/Settings:GoogleTestAdapter\Resources\CodeCoverage.runsettings" } else { $null }
         & $vstest "$binaries\DiaResolver.Tests\GoogleTestAdapter.DiaResolver.Tests.dll" `
             "$binaries\Core.Tests\GoogleTestAdapter.Core.Tests.dll" `
             "$binaries\TestAdapter.Tests\GoogleTestAdapter.TestAdapter.Tests.dll" `
             "$binaries\VsPackage.GTA.Tests.Unit\GoogleTestAdapter.VsPackage.GTA.Tests.Unit.dll" `
-            /Parallel /Logger:trx /ResultsDirectory:TestResults $platform
+            /Parallel /Logger:trx /ResultsDirectory:TestResults $platform $coverage
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     - uses: actions/upload-artifact@v7
@@ -156,6 +160,32 @@ jobs:
         name: test-results-${{ matrix.vs }}
         path: TestResults
         if-no-files-found: ignore
+
+    # line and branch coverage per assembly on the run's summary page; the Cobertura report (artifact coverage) can be
+    # opened in Visual Studio's Code Coverage Results window
+    - name: Summarize coverage
+      if: matrix.coverage
+      run: |
+        $report = @(Get-ChildItem TestResults -Recurse -Filter *.cobertura.xml)
+        if ($report.Count -ne 1) { throw "Expected 1 Cobertura report in TestResults, found $($report.Count)" }
+        New-Item -ItemType Directory coverage | Out-Null
+        Copy-Item $report[0].FullName coverage\GoogleTestAdapter.cobertura.xml
+        $coverage = ([xml](Get-Content $report[0].FullName)).coverage
+        function Format-Rate($rate) { "{0:0.0} %" -f ([double]::Parse($rate, [Globalization.CultureInfo]::InvariantCulture) * 100) }
+        $summary = @("## Code coverage", "", "| Assembly | Lines | Branches |", "|---|---:|---:|")
+        foreach ($package in $coverage.packages.package | Sort-Object name) {
+            $summary += "| $($package.name) | $(Format-Rate $package.'line-rate') | $(Format-Rate $package.'branch-rate') |"
+        }
+        $summary += "| **Total** ($($coverage.'lines-covered') of $($coverage.'lines-valid') lines) | **$(Format-Rate $coverage.'line-rate')** | **$(Format-Rate $coverage.'branch-rate')** |"
+        $summary | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+        $summary | Write-Output
+
+    - uses: actions/upload-artifact@v7
+      if: matrix.coverage
+      with:
+        name: coverage
+        path: coverage
+        if-no-files-found: error
 
   # draft release with the packages and the release notes of the version
   release:

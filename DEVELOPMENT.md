@@ -131,7 +131,9 @@ including the `ThirdParty/googletest` submodule, stamps the version `<version of
 (`SetVersion.ps1`), builds with this command, uploads the VSIX (`GoogleTestAdapter-<version>.vsix`) and NuGet package as
 artifact `packages-<vs2022|vs2026>`, and runs the tests of `DiaResolver.Tests`, `Core.Tests`, `TestAdapter.Tests`, and
 `VsPackage.GTA.Tests.Unit` (ignoring a timing-sensitive test with `IgnoreTests.ps1`; the TRX results are artifact
-`test-results-<vs2022|vs2026>`). For a tag `v<version>`, which must match the version of `VsPackage.nuspec`, it creates
+`test-results-<vs2022|vs2026>`). Only the vs2026 job measures the tests' code coverage (see [Testing](#testing)), shows
+line and branch coverage per assembly on the run's summary page, and uploads the Cobertura report as artifact
+`coverage`. For a tag `v<version>`, which must match the version of `VsPackage.nuspec`, it creates
 a draft release (to be published by the maintainer, as pre-release if appropriate) with the packages of all jobs and
 the release notes `<version>.md`, using the workflow's own token. On the command line, call batch files with an explicit path (`call .\SetVersion.bat`): some machines do not
 search the current directory for commands.
@@ -161,6 +163,13 @@ cd out/binaries/GoogleTestAdapter/Release
   this reason). Races show up more often when a test runs in a loop while another assembly's tests use the same
   samples.
 * VS 2026's `vstest.console.exe` (`.../18/Professional/...`) runs the tests as well.
+* **Code coverage:** VS 2026's `vstest.console.exe` with `'/Settings:<repo>\GoogleTestAdapter\Resources\CodeCoverage.runsettings'`
+  measures the coverage of GTA's assemblies (without the tests and `Tests.Common`) with Visual Studio's own coverage
+  collector, a feature of VS 2026 (VS 2022's `vstest.console.exe` cannot measure it, hence only the vs2026 CI job does).
+  The merged Cobertura report (`<results directory>\<guid>\*.cobertura.xml`) opens in VS's Code
+  Coverage Results window. As of 0.24.2, the tests cover 78.5 % of the lines (VsPackage.GTA: 38 %, since most of it
+  needs a running VS); the suite takes about 10 % longer. OpenCover (still in `packages.config` of three test projects)
+  and Codecov (`codecov.yml`) are the original project's AppVeyor setup, no longer used.
 * For end-to-end checks, run sample executables through `vstest.console.exe <exe> /TestAdapterPath:<repo>\out\binaries\GoogleTestAdapter\Release\Packaging.GTA`,
   optionally with `/Settings:<file>` containing `<GoogleTestAdapterSettings>` (e.g. `<OutputMode>Debug</OutputMode>`,
   `<TimestampMode>PrintTimestamp</TimestampMode>`), `/TestCaseFilter:` or `/ListTests`.

@@ -166,7 +166,8 @@ jobs:
     - name: Summarize coverage
       if: matrix.coverage
       run: |
-        $report = @(Get-ChildItem TestResults -Recurse -Filter *.cobertura.xml)
+        # the collector's report is in TestResults\<guid>; the TRX logger copies it to TestResults\<run>\In\<machine>
+        $report = @(Get-ChildItem TestResults\*\*.cobertura.xml)
         if ($report.Count -ne 1) { throw "Expected 1 Cobertura report in TestResults, found $($report.Count)" }
         New-Item -ItemType Directory coverage | Out-Null
         Copy-Item $report[0].FullName coverage\GoogleTestAdapter.cobertura.xml

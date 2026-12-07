@@ -127,12 +127,17 @@ namespace GoogleTestAdapter.TestAdapter
 
         public static VsTestResult ToVsTestResult(this TestResult testResult)
         {
+            // newer versions of Test Explorer use StartTime and EndTime, which return the current time while unset;
+            // Google Test only reports durations, so the test is taken to have ended now
+            DateTimeOffset endTime = DateTimeOffset.UtcNow;
             var vsTestResult = new VsTestResult(ToVsTestCase(testResult.TestCase))
             {
                 Outcome = testResult.Outcome.ToVsTestOutcome(),
                 ComputerName = testResult.ComputerName,
                 DisplayName = testResult.DisplayName,
                 Duration = testResult.Duration,
+                StartTime = endTime - testResult.Duration,
+                EndTime = endTime,
                 ErrorMessage = testResult.ErrorMessage,
                 ErrorStackTrace = testResult.ErrorStackTrace
             };

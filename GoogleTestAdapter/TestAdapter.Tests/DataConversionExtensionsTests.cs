@@ -43,6 +43,27 @@ namespace GoogleTestAdapter.TestAdapter
 
             testResult.ToVsTestResult().Messages.Should().BeEmpty();
         }
+
+        [TestMethod]
+        [TestCategory(Unit)]
+        public void ToVsTestResult_ResultWithDuration_StartAndEndTimeSpanTheDuration()
+        {
+            var duration = TimeSpan.FromMilliseconds(2003);
+            var testResult = new TestResult(TestDataCreator.ToTestCase("Suite.Test"))
+            {
+                ComputerName = Environment.MachineName,
+                Outcome = TestOutcome.Passed,
+                Duration = duration
+            };
+
+            DateTimeOffset before = DateTimeOffset.Now;
+            var vsTestResult = testResult.ToVsTestResult();
+            DateTimeOffset after = DateTimeOffset.Now;
+
+            vsTestResult.Duration.Should().Be(duration);
+            vsTestResult.EndTime.Should().BeOnOrAfter(before).And.BeOnOrBefore(after);
+            (vsTestResult.EndTime - vsTestResult.StartTime).Should().Be(duration);
+        }
         [TestMethod]
         [TestCategory(Unit)]
         public void ToVsTestCase_TestCaseWithNamespace_HierarchyIsSet()
